@@ -1,0 +1,2314 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Desenho SPM</title>
+  <!-- Estilos mínimos de segurança: ficam ANTES de styles.css, então o design do Grok Cloud sobrescreve quando existir. -->
+  <style id="spm-fallback-style">
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f3f6f8; color: #000; }
+    button, input, textarea { font: inherit; }
+    .spm-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; background: #0092C8; color: #fff; }
+    .spm-header h1 { font-size: 1.25rem; margin: 0; }
+    .spm-header-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .spm-header button, .spm-toolbar button, .ai-panel button { min-height: 40px; padding: 6px 10px; border: 2px solid #000; border-radius: 8px; background: #fff; color: #000; cursor: pointer; }
+    .spm-header button:disabled { opacity: 0.5; cursor: default; }
+    .spm-flag-mini { display: block; border: 1px solid #000; background: #fff; }
+    #ai-status-badge { margin-left: auto; background: #FFCF00; color: #000; border-radius: 999px; padding: 4px 10px; font-size: 0.85rem; font-weight: 600; }
+    .spm-workspace { display: flex; gap: 12px; padding: 12px; align-items: flex-start; }
+    .spm-toolbar { display: flex; flex-direction: column; gap: 10px; flex: 0 0 190px; background: #fff; border: 2px solid #0092C8; border-radius: 12px; padding: 10px; }
+    .spm-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .tool-btn[aria-pressed="true"] { background: #0092C8; color: #fff; outline: 3px solid #FFCF00; }
+    .spm-size { display: flex; flex-direction: column; gap: 4px; }
+    #input-size { width: 100%; accent-color: #0092C8; }
+    .spm-palette { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .swatch-btn { height: 40px; border: 2px solid #000; border-radius: 8px; cursor: pointer; }
+    .swatch-btn[aria-checked="true"] { outline: 3px solid #000; outline-offset: 2px; box-shadow: 0 0 0 5px #FFCF00; }
+    .spm-stage { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .canvas-frame { position: relative; width: 100%; max-width: 800px; aspect-ratio: 4 / 3; background: #fff; border: 2px solid #000; }
+    #canvas-principal, #canvas-grid { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #canvas-principal { touch-action: none; cursor: crosshair; background: #fff; }
+    #canvas-grid { pointer-events: none; }
+    .spm-statusbar { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.9rem; }
+    .a11y-corner-btn { position: fixed; right: 12px; bottom: 12px; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%; background: transparent; z-index: 50; cursor: pointer; }
+    .a11y-corner-btn svg { width: 100%; height: 100%; display: block; }
+    .ai-panel { position: fixed; right: 12px; bottom: 84px; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 110px); overflow: auto; background: #fff; color: #000; border: 3px solid #0092C8; border-radius: 12px; padding: 12px; z-index: 49; box-shadow: 0 6px 24px rgba(0,0,0,0.25); }
+    .ai-panel[hidden] { display: none !important; }
+    .ai-panel h2 { margin: 0 0 8px; font-size: 1.1rem; }
+    .ai-panel-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    #ai-command-input { width: 100%; min-height: 110px; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+    #ai-state-json { max-height: 220px; overflow: auto; background: #000; color: #FFCF00; padding: 8px; font-size: 0.78rem; white-space: pre-wrap; }
+    .spm-sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    :focus-visible { outline: 3px solid #CC0000; outline-offset: 2px; }
+    html.high-contrast body { background: #000; color: #fff; }
+    html.high-contrast .spm-toolbar, html.high-contrast .ai-panel { background: #000; color: #fff; border-color: #FFCF00; }
+    html.high-contrast .spm-toolbar button, html.high-contrast .ai-panel button, html.high-contrast .spm-header button { background: #000; color: #FFCF00; border-color: #FFCF00; }
+    html.high-contrast .tool-btn[aria-pressed="true"] { background: #FFCF00; color: #000; }
+    html.high-contrast .canvas-frame { border-color: #FFCF00; outline: 3px solid #fff; }
+    html.high-contrast #ai-command-input { background: #000; color: #fff; border: 2px solid #FFCF00; }
+    @media (max-width: 760px) {
+      .spm-workspace { flex-direction: column; padding: 8px; }
+      .spm-toolbar { flex: none; width: 100%; }
+      .spm-tools { grid-template-columns: repeat(4, 1fr); }
+      .spm-palette { grid-template-columns: repeat(6, 1fr); }
+      #ai-status-badge { margin-left: 0; }
+    }
+  </style>
+  <style>
+/* ==========================================================================
+   Desenho SPM — styles.css
+   Design: Grok Cloud  |  Contrato: SPEC.md (Grok Sênior)  |  Paleta: palette.json
+   Cores da bandeira de Saint-Pierre e Miquelon (amostradas de bandeira-spm.png):
+   azul #0092C8 · amarelo #FFCF00 · vermelho #CC0000 · verde #08672F · branco #FFFFFF · preto #000000
+   ========================================================================== */
+
+:root {
+  /* Paleta oficial SPM */
+  --spm-azul: #0092C8;
+  --spm-amarelo: #FFCF00;
+  --spm-vermelho: #CC0000;
+  --spm-verde: #08672F;
+  --spm-branco: #FFFFFF;
+  --spm-preto: #000000;
+
+  /* Papéis de interface (derivados só da família da bandeira) */
+  --spm-fundo: #FFFFFF;
+  --spm-superficie: #FFFFFF;
+  --spm-palco: #0092C8;          /* fundo do palco = mar/céu da bandeira */
+  --spm-tinta: #000000;
+  --spm-tinta-inversa: #FFFFFF;
+  --spm-borda: #000000;
+  --spm-ativo: #FFCF00;          /* estado ativo/selecionado */
+  --spm-foco: #CC0000;           /* anel de foco */
+  --spm-perigo: #CC0000;
+  --spm-ok: #08672F;
+
+  --spm-borda-w: 2px;
+  --spm-raio: 10px;
+  --spm-raio-sm: 7px;
+  --spm-alvo: 44px;              /* alvo mínimo de toque */
+  --spm-sombra: 0 3px 0 #000000;
+  --spm-fonte: "Segoe UI", Roboto, "Noto Sans", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --spm-mono: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+
+  --spm-header-h: 64px;
+  --spm-toolbar-w: 236px;
+  --spm-a11y-size: 68px;
+}
+
+/* ---------- Reset leve ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  font-family: var(--spm-fonte);
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--spm-tinta);
+  background: var(--spm-fundo);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+
+:focus-visible {
+  outline: 3px solid var(--spm-foco);
+  outline-offset: 2px;
+}
+
+/* ---------- App shell ---------- */
+.spm-app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  background: var(--spm-fundo);
+}
+
+/* ==========================================================================
+   Barra superior — header.spm-header
+   ========================================================================== */
+.spm-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: var(--spm-header-h);
+  padding: 8px 16px;
+  background: var(--spm-azul);
+  color: var(--spm-branco);
+  border-bottom: 4px solid var(--spm-preto);
+  position: relative;
+  z-index: 5;
+}
+/* Faixa dourada fina sob a borda preta, lembrando as velas */
+.spm-header::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -8px;
+  height: 4px;
+  background: var(--spm-amarelo);
+  border-bottom: 2px solid var(--spm-preto);
+}
+
+.spm-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+.spm-flag {
+  width: 48px;
+  height: 32px;
+  flex: 0 0 auto;
+  border: 2px solid var(--spm-preto);
+  border-radius: 3px;
+  background: var(--spm-branco);
+  display: block;
+}
+.spm-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: var(--spm-branco);
+  white-space: nowrap;
+  text-shadow: 0 1px 0 var(--spm-preto), 1px 0 0 var(--spm-preto), -1px 0 0 var(--spm-preto), 0 -1px 0 var(--spm-preto);
+}
+.spm-subtitle {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--spm-branco);
+  white-space: nowrap;
+}
+
+.spm-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: nowrap;
+}
+
+/* Botões de ação do cabeçalho (por ID, funcionam com ou sem classe) */
+#btn-undo, #btn-redo, #btn-clear, #btn-export, #btn-toggle-grid,
+.spm-actions button, .action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--spm-alvo);
+  min-width: var(--spm-alvo);
+  padding: 6px 12px;
+  background: var(--spm-branco);
+  color: var(--spm-preto);
+  border: var(--spm-borda-w) solid var(--spm-preto);
+  border-radius: var(--spm-raio-sm);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 var(--spm-preto);
+}
+#btn-undo:hover, #btn-redo:hover, #btn-clear:hover, #btn-export:hover, #btn-toggle-grid:hover,
+.spm-actions button:hover, .action-btn:hover { background: var(--spm-amarelo); }
+#btn-undo:active, #btn-redo:active, #btn-clear:active, #btn-export:active, #btn-toggle-grid:active,
+.spm-actions button:active, .action-btn:active { transform: translateY(2px); box-shadow: none; }
+
+#btn-export { background: var(--spm-amarelo); }
+#btn-export:hover { background: var(--spm-branco); }
+#btn-clear { color: var(--spm-vermelho); }
+
+#btn-toggle-grid[aria-pressed="true"],
+#btn-toggle-grid.is-active {
+  background: var(--spm-amarelo);
+  box-shadow: inset 0 0 0 2px var(--spm-preto), 0 2px 0 var(--spm-preto);
+}
+
+#btn-undo:disabled, #btn-redo:disabled, #btn-clear:disabled, #btn-export:disabled,
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+  background: var(--spm-branco);
+  color: var(--spm-preto);
+}
+
+.spm-actions svg, .action-btn svg, .tool-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
+
+/* Indicador de estado */
+#ai-status-badge, .ai-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  background: var(--spm-verde);
+  color: var(--spm-branco);
+  border: var(--spm-borda-w) solid var(--spm-preto);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#ai-status-badge::before, .ai-status-badge::before {
+  content: "";
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--spm-amarelo);
+  border: 1.5px solid var(--spm-preto);
+}
+
+/* Atalhos visíveis */
+kbd, .shortcut {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 5px;
+  font-family: var(--spm-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  color: var(--spm-branco);
+  background: var(--spm-preto);
+  border-radius: 4px;
+}
+
+/* ==========================================================================
+   Área principal — main.spm-workspace
+   ========================================================================== */
+.spm-workspace {
+  display: grid;
+  grid-template-columns: var(--spm-toolbar-w) minmax(0, 1fr);
+  min-height: 0;
+  padding-top: 6px; /* espaço da faixa dourada do cabeçalho */
+  background: var(--spm-fundo);
+}
+
+/* ---------- Barra de ferramentas — aside.spm-toolbar ---------- */
+.spm-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 12px 16px;
+  background: var(--spm-branco);
+  border-right: 3px solid var(--spm-preto);
+}
+
+.spm-toolbar h2, .spm-section-title, .toolbar-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--spm-preto);
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--spm-amarelo);
+}
+
+.tool-list, .spm-tools {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.tool-btn {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--spm-alvo);
+  padding: 6px 10px;
+  text-align: left;
+  background: var(--spm-branco);
+  color: var(--spm-preto);
+  border: var(--spm-borda-w) solid var(--spm-preto);
+  border-radius: var(--spm-raio-sm);
+  font-weight: 700;
+  font-size: 15px;
+}
+.tool-btn:hover { background: #FFF6CC; background: color-mix(in srgb, var(--spm-amarelo) 22%, white); }
+.tool-btn .tool-icon, .tool-btn svg { width: 22px; height: 22px; }
+.tool-btn .tool-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Estado ativo inconfundível: dourado + borda preta reforçada */
+.tool-btn[aria-pressed="true"],
+.tool-btn.is-active,
+.tool-btn.active {
+  background: var(--spm-amarelo);
+  color: var(--spm-preto);
+  border-color: var(--spm-preto);
+  box-shadow: inset 0 0 0 2px var(--spm-preto);
+}
+.tool-btn[aria-pressed="true"]::after,
+.tool-btn.is-active::after { content: none; }
+
+/* ---------- Espessura ---------- */
+.size-control, .spm-size {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 8px;
+}
+.size-control label, .spm-size label { font-weight: 700; font-size: 14px; }
+#size-value {
+  justify-self: end;
+  min-width: 48px;
+  padding: 2px 8px;
+  text-align: center;
+  font-weight: 800;
+  font-family: var(--spm-mono);
+  background: var(--spm-azul);
+  color: var(--spm-branco);
+  border: var(--spm-borda-w) solid var(--spm-preto);
+  border-radius: 6px;
+}
+#input-size {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: var(--spm-alvo);
+  margin: 0;
+  accent-color: var(--spm-azul);
+  cursor: pointer;
+}
+#input-size::-webkit-slider-runnable-track {
+  height: 10px;
+  border: 2px solid var(--spm-preto);
+  border-radius: 999px;
+  background: var(--spm-branco);
+}
+#input-size::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px; height: 26px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: var(--spm-amarelo);
+  border: 3px solid var(--spm-preto);
+}
+#input-size::-moz-range-track {
+  height: 10px;
+  border: 2px solid var(--spm-preto);
+  border-radius: 999px;
+  background: var(--spm-branco);
+}
+#input-size::-moz-range-thumb {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--spm-amarelo);
+  border: 3px solid var(--spm-preto);
+}
+
+/* ---------- Paleta SPM — div.spm-palette ---------- */
+.spm-palette {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.swatch-btn {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  min-height: var(--spm-alvo);
+  padding: 5px 6px;
+  background: var(--spm-branco);
+  color: var(--spm-preto);
+  border: var(--spm-borda-w) solid var(--spm-preto);
+  border-radius: var(--spm-raio-sm);
+  text-align: left;
+  position: relative;
+}
+.swatch-btn::before {
+  content: "";
+  grid-row: 1 / span 2;
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  border: 2px solid var(--spm-preto);
+  background: var(--swatch, var(--spm-branco));
+}
+#color-azul { --swatch: #0092C8; }
+#color-amarelo { --swatch: #FFCF00; }
+#color-vermelho { --swatch: #CC0000; }
+#color-verde { --swatch: #08672F; }
+#color-branco { --swatch: #FFFFFF; }
+#color-preto { --swatch: #000000; }
+/* Se o botão já tiver um filho .swatch-color, não duplica o quadrado */
+.swatch-btn:has(.swatch-color)::before { display: none; }
+.swatch-btn .swatch-color {
+  grid-row: 1 / span 2;
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  border: 2px solid var(--spm-preto);
+  background: var(--swatch);
+}
+.swatch-btn .swatch-name { font-size: 13px; font-weight: 700; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.swatch-btn .swatch-hex { font-family: var(--spm-mono); font-size: 10.5px; line-height: 1.1; }
+.swatch-btn .swatch-key { position: absolute; top: -7px; right: -4px; }
+.swatch-btn:hover { background: color-mix(in srgb, var(--spm-amarelo) 22%, white); }
+
+.swatch-btn[aria-checked="true"],
+.swatch-btn[aria-pressed="true"],
+.swatch-btn.is-active,
+.swatch-btn.active {
+  background: var(--spm-amarelo);
+  box-shadow: inset 0 0 0 2px var(--spm-preto);
+}
+.swatch-btn[aria-checked="true"]::after {
+  content: "✓";
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--spm-branco);
+  border: 2px solid var(--spm-preto);
+  color: var(--spm-preto);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 15px;
+  text-align: center;
+}
+#color-branco[aria-checked="true"]::after, #color-amarelo[aria-checked="true"]::after { background: var(--spm-preto); color: var(--spm-branco); border-color: var(--spm-branco); }
+
+/* Cor atual (opcional) */
+.current-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.current-color .current-chip {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  border: 2px solid var(--spm-preto);
+  background: var(--current, var(--spm-azul));
+}
+
+/* ==========================================================================
+   Palco — section.spm-stage
+   ========================================================================== */
+.spm-stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  background: var(--spm-palco);
+  position: relative;
+}
+
+.canvas-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  min-width: 0;
+  padding: 18px 18px 14px;
+  overflow: hidden;
+  /* ondas brancas discretas no rodapé do mar */
+  background-color: var(--spm-palco);
+  background-image:
+    radial-gradient(ellipse 60px 10px at 50% 100%, rgba(255,255,255,0.0) 60%, transparent 61%);
+}
+
+#canvas-principal, #canvas-grid, .canvas-frame canvas {
+  display: block;
+  background: var(--spm-branco);
+  border: 3px solid var(--spm-preto);
+  border-radius: 4px;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.85);
+  /* mantém proporção 800x600 e cabe no espaço */
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+#canvas-principal {
+  touch-action: none;
+  cursor: crosshair;
+}
+#canvas-grid {
+  position: absolute;
+  pointer-events: none;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  z-index: 2;
+}
+#canvas-grid[hidden] { display: none !important; }
+
+/* Réguas opcionais (se existirem no HTML) */
+.ruler { position: absolute; background: var(--spm-branco); color: var(--spm-preto); font: 10px var(--spm-mono); border: 2px solid var(--spm-preto); pointer-events: none; }
+.ruler-x { top: 0; height: 16px; }
+.ruler-y { left: 0; width: 16px; }
+
+/* ---------- Barra de status — footer.spm-statusbar ---------- */
+.spm-statusbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  /* reserva o canto direito para o símbolo de acessibilidade */
+  padding: 6px calc(var(--spm-a11y-size) + 96px) 6px 16px;
+  background: var(--spm-preto);
+  color: var(--spm-branco);
+  border-top: 4px solid var(--spm-amarelo);
+  font-size: 14px;
+  font-weight: 600;
+}
+#ai-coords {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 2px 10px;
+  font-family: var(--spm-mono);
+  font-weight: 700;
+  background: var(--spm-azul);
+  color: var(--spm-branco);
+  border: 2px solid var(--spm-branco);
+  border-radius: 6px;
+  white-space: nowrap;
+}
+#ai-active-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   Símbolo de acessibilidade no canto — button#btn-ai-a11y.a11y-corner-btn
+   ========================================================================== */
+#btn-ai-a11y, .a11y-corner-btn {
+  position: fixed;
+  right: 14px;
+  bottom: 10px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--spm-a11y-size);
+  padding: 4px 14px 4px 4px;
+  background: var(--spm-branco);
+  color: var(--spm-preto);
+  border: 3px solid var(--spm-preto);
+  border-radius: 999px;
+  box-shadow: 0 0 0 3px var(--spm-amarelo), 0 0 0 5px var(--spm-preto), 4px 4px 0 5px rgba(0,0,0,0.35);
+  font-weight: 800;
+  font-size: 14px;
+}
+#btn-ai-a11y:hover, .a11y-corner-btn:hover { background: var(--spm-amarelo); }
+#btn-ai-a11y[aria-expanded="true"], .a11y-corner-btn[aria-expanded="true"] { background: var(--spm-amarelo); }
+#btn-ai-a11y img, #btn-ai-a11y svg, .a11y-corner-btn img, .a11y-corner-btn svg,
+.a11y-corner-btn .a11y-icon {
+  width: calc(var(--spm-a11y-size) - 12px);
+  height: calc(var(--spm-a11y-size) - 12px);
+  display: block;
+  flex: 0 0 auto;
+}
+#btn-ai-a11y .a11y-text, .a11y-corner-btn .a11y-text { white-space: nowrap; line-height: 1.1; text-align: left; }
+#btn-ai-a11y .a11y-text small, .a11y-corner-btn .a11y-text small { display: block; font-size: 11px; font-weight: 700; }
+
+/* ==========================================================================
+   Painel de acessibilidade IA — aside#ai-a11y-panel.ai-panel
+   ========================================================================== */
+#ai-a11y-panel, .ai-panel {
+  position: fixed;
+  right: 14px;
+  bottom: calc(var(--spm-a11y-size) + 26px);
+  z-index: 39;
+  width: min(380px, calc(100vw - 28px));
+  max-height: calc(100vh - var(--spm-header-h) - var(--spm-a11y-size) - 50px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--spm-branco);
+  color: var(--spm-preto);
+  border: 3px solid var(--spm-preto);
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px var(--spm-amarelo), 0 0 0 5px var(--spm-preto), 6px 6px 0 5px rgba(0,0,0,0.3);
+}
+#ai-a11y-panel[hidden], .ai-panel[hidden] { display: none !important; }
+#ai-a11y-panel[aria-hidden="true"]:not(.is-open) { display: none; }
+
+#ai-a11y-panel h2, .ai-panel h2, .ai-panel-title {
+  margin: -14px -14px 2px;
+  padding: 10px 14px;
+  font-size: 17px;
+  font-weight: 800;
+  background: var(--spm-azul);
+  color: var(--spm-branco);
+  border-bottom: 3px solid var(--spm-preto);
+  border-radius: 10px 10px 0 0;
+  text-shadow: 0 1px 0 var(--spm-preto), 1px 0 0 var(--spm-preto), -1px 0 0 var(--spm-preto), 0 -1px 0 var(--spm-preto);
+}
+#ai-a11y-panel h3, .ai-panel h3 { margin: 4px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; }
+#ai-a11y-panel p, .ai-panel p { margin: 0; font-size: 13.5px; }
+#ai-a11y-panel code, .ai-panel code { font-family: var(--spm-mono); font-size: 12.5px; background: var(--spm-amarelo); padding: 0 4px; border-radius: 3px; }
+
+.ai-panel-actions, #ai-a11y-panel .panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#btn-toggle-contrast, #btn-ai-demo, #btn-ai-run, #btn-ai-close,
+#ai-a11y-panel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--spm-alvo);
+  padding: 6px 12px;
+  background: var(--spm-branco);
+  color: var(--spm-preto);
+  border: var(--spm-borda-w) solid var(--spm-preto);
+  border-radius: var(--spm-raio-sm);
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 2px 0 var(--spm-preto);
+}
+#btn-toggle-contrast:hover, #btn-ai-demo:hover, #btn-ai-run:hover, #ai-a11y-panel button:hover { background: var(--spm-amarelo); }
+#btn-ai-demo { background: var(--spm-amarelo); }
+#btn-ai-run { background: var(--spm-verde); color: var(--spm-branco); }
+#btn-ai-run:hover { background: var(--spm-amarelo); color: var(--spm-preto); }
+#btn-toggle-contrast[aria-pressed="true"] { background: var(--spm-preto); color: var(--spm-amarelo); box-shadow: inset 0 0 0 2px var(--spm-amarelo); }
+
+#ai-command-input {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  padding: 8px 10px;
+  font-family: var(--spm-mono);
+  font-size: 12.5px;
+  color: var(--spm-preto);
+  background: var(--spm-branco);
+  border: var(--spm-borda-w) solid var(--spm-preto);
+  border-radius: var(--spm-raio-sm);
+}
+#ai-command-input::placeholder { color: #000000; opacity: 0.6; }
+label[for="ai-command-input"] { font-weight: 700; font-size: 13px; }
+
+#ai-state-json {
+  margin: 0;
+  padding: 8px 10px;
+  max-height: 150px;
+  overflow: auto;
+  font-family: var(--spm-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--spm-preto);
+  color: var(--spm-amarelo);
+  border: var(--spm-borda-w) solid var(--spm-preto);
+  border-radius: var(--spm-raio-sm);
+}
+
+/* ---------- Sobreposição de IDs para IA (opcional, classe no body) ---------- */
+body.show-ai-ids [id]::after { content: none; }
+body.show-ai-ids .ai-id-tag {
+  position: absolute;
+  z-index: 30;
+  font: 700 10px var(--spm-mono);
+  background: var(--spm-vermelho);
+  color: var(--spm-branco);
+  border: 1px solid var(--spm-branco);
+  padding: 0 3px;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Alto contraste — [data-high-contrast="true"]
+   ========================================================================== */
+[data-high-contrast="true"] {
+  --spm-palco: #000000;
+  --spm-foco: #FFCF00;
+}
+[data-high-contrast="true"] body,
+body[data-high-contrast="true"] { background: var(--spm-branco); color: var(--spm-preto); }
+[data-high-contrast="true"] .spm-header { background: var(--spm-preto); border-bottom-color: var(--spm-amarelo); }
+[data-high-contrast="true"] .spm-header::after { background: var(--spm-amarelo); }
+[data-high-contrast="true"] .spm-stage { background: var(--spm-preto); }
+[data-high-contrast="true"] .spm-toolbar { border-right-width: 4px; }
+[data-high-contrast="true"] .tool-btn,
+[data-high-contrast="true"] .swatch-btn,
+[data-high-contrast="true"] .spm-actions button,
+[data-high-contrast="true"] #ai-a11y-panel button { border-width: 3px; }
+[data-high-contrast="true"] .tool-btn[aria-pressed="true"],
+[data-high-contrast="true"] .swatch-btn[aria-checked="true"] { background: var(--spm-amarelo); outline: 3px solid var(--spm-preto); }
+[data-high-contrast="true"] #canvas-principal { border-width: 4px; box-shadow: 0 0 0 3px var(--spm-amarelo); }
+[data-high-contrast="true"] .spm-title { text-shadow: none; }
+[data-high-contrast="true"] #ai-status-badge { background: var(--spm-amarelo); color: var(--spm-preto); }
+[data-high-contrast="true"] :focus-visible { outline: 4px solid var(--spm-amarelo); outline-offset: 2px; box-shadow: 0 0 0 7px var(--spm-preto); }
+
+/* ==========================================================================
+   Responsivo — tablets e celular Android (412x915 e 390x844)
+   ========================================================================== */
+@media (max-width: 900px) {
+  :root { --spm-header-h: 56px; --spm-a11y-size: 60px; }
+  body { overflow: hidden; }
+
+  .spm-header {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 10px;
+  }
+  .spm-title { font-size: 19px; }
+  .spm-subtitle { display: none; }
+  .spm-flag { width: 40px; height: 27px; }
+  .spm-actions {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    gap: 6px;
+    justify-content: space-between;
+  }
+  #btn-undo, #btn-redo, #btn-clear, #btn-export, #btn-toggle-grid, .spm-actions button, .action-btn {
+    flex: 1 1 0;
+    padding: 6px 4px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .spm-actions kbd { display: none; }
+  #ai-status-badge { margin-left: auto; font-size: 12px; }
+
+  .spm-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .spm-stage { order: 1; grid-row: 1; }
+  .canvas-frame { padding: 12px 10px 10px; }
+
+  .spm-toolbar {
+    order: 2;
+    grid-row: 2;
+    border-right: 0;
+    border-top: 3px solid var(--spm-preto);
+    padding: 8px 10px 10px;
+    gap: 8px;
+    overflow: visible;
+  }
+  .spm-toolbar h2, .spm-section-title, .toolbar-title { display: none; }
+
+  .tool-list, .spm-tools {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .tool-btn {
+    grid-template-columns: 1fr;
+    grid-template-rows: 22px auto;
+    justify-items: center;
+    text-align: center;
+    gap: 2px;
+    padding: 5px 2px;
+    min-height: 54px;
+    font-size: 11.5px;
+  }
+  .tool-btn .tool-label { white-space: normal; line-height: 1.05; }
+  .tool-btn kbd { display: none; }
+
+  .size-control, .spm-size { grid-template-columns: auto minmax(0, 1fr) auto; }
+  #input-size { grid-column: 2; height: 40px; }
+
+  .spm-palette { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  .swatch-btn {
+    grid-template-columns: 1fr;
+    grid-template-rows: 26px auto;
+    justify-items: center;
+    text-align: center;
+    padding: 5px 2px 4px;
+    row-gap: 3px;
+  }
+  .swatch-btn::before, .swatch-btn .swatch-color { grid-row: 1; width: 26px; height: 26px; }
+  .swatch-btn .swatch-name { font-size: 11px; max-width: 100%; }
+  .swatch-btn .swatch-hex { display: none; }
+  .swatch-btn[aria-checked="true"]::after { left: 50%; top: 18px; }
+
+  .spm-statusbar {
+    min-height: 40px;
+    padding: 5px calc(var(--spm-a11y-size) + 22px) 5px 10px;
+    font-size: 12.5px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  #btn-ai-a11y, .a11y-corner-btn {
+    right: 8px;
+    bottom: 6px;
+    padding: 3px;
+    min-height: var(--spm-a11y-size);
+  }
+  #btn-ai-a11y .a11y-text, .a11y-corner-btn .a11y-text { display: none; }
+
+  #ai-a11y-panel, .ai-panel {
+    right: 8px;
+    left: 8px;
+    width: auto;
+    bottom: calc(var(--spm-a11y-size) + 18px);
+    max-height: calc(100dvh - 120px);
+  }
+}
+
+/* Celulares estreitos (390px) */
+@media (max-width: 400px) {
+  .tool-btn { font-size: 10.5px; }
+  .swatch-btn .swatch-name { font-size: 10px; }
+  #btn-undo, #btn-redo, #btn-clear, #btn-export, #btn-toggle-grid, .spm-actions button { font-size: 12px; }
+  .spm-actions svg, .action-btn svg { display: none; }
+}
+
+/* Telas baixas em paisagem */
+@media (max-height: 480px) and (orientation: landscape) {
+  .spm-toolbar { overflow-y: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+
+/* ==========================================================================
+   Compatibilidade com o index.html real do Grok Bot
+   (body sem .spm-app, .spm-header-actions, .spm-flag-mini, h1 direto,
+    .swatch-btn vazios com cor inline, .spm-text-entry, html.high-contrast)
+   ========================================================================== */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+body > .spm-header { flex: 0 0 auto; }
+body > .spm-workspace { flex: 1 1 auto; }
+.spm-app { display: flex; flex-direction: column; }
+.spm-app > .spm-workspace { flex: 1 1 auto; }
+
+.spm-workspace {
+  padding: 8px 0 0;
+  gap: 0;
+  align-items: stretch;
+  min-height: 0;
+}
+
+/* Cabeçalho real */
+.spm-header h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: var(--spm-branco);
+  white-space: nowrap;
+  text-shadow: 0 1px 0 var(--spm-preto), 1px 0 0 var(--spm-preto), -1px 0 0 var(--spm-preto), 0 -1px 0 var(--spm-preto);
+}
+.spm-flag-mini {
+  width: 48px;
+  height: 32px;
+  flex: 0 0 auto;
+  border: 2px solid var(--spm-preto);
+  border-radius: 3px;
+  background: var(--spm-branco);
+}
+.spm-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.spm-header-actions + #ai-status-badge { margin-left: 4px; }
+#ai-status-badge { background: var(--spm-verde); color: var(--spm-branco); }
+
+/* Barra lateral real: mata a borda azul do estilo de segurança */
+.spm-toolbar {
+  border: 0;
+  border-right: 3px solid var(--spm-preto);
+  border-radius: 0;
+  align-self: stretch;
+}
+.spm-tools { grid-template-columns: 1fr; }
+
+/* Atalhos visíveis nas ferramentas (o HTML real traz só o texto) */
+.tool-btn { display: flex; align-items: center; gap: 8px; }
+.tool-btn::after {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 5px;
+  font-family: var(--spm-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  color: var(--spm-branco);
+  background: var(--spm-preto);
+  border-radius: 4px;
+}
+#tool-brush::after { content: "B"; }
+#tool-eraser::after { content: "E"; }
+#tool-line::after { content: "L"; }
+#tool-rect::after { content: "R"; }
+#tool-circle::after { content: "C"; }
+#tool-fill::after { content: "G"; }
+#tool-text::after { content: "T"; }
+.tool-btn:has(kbd)::after { content: none; }
+
+.spm-size label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 14px; }
+
+/* Amostras vazias do HTML real: a cor vem do style inline; rótulo visível via CSS */
+.spm-palette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.swatch-btn {
+  min-height: 48px;
+  background-clip: padding-box;
+}
+.swatch-btn:empty {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 3px;
+}
+.swatch-btn:empty::before { display: none; }
+.swatch-btn:empty::after {
+  font-family: var(--spm-fonte);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: var(--spm-branco);
+  color: var(--spm-preto);
+  border: 1.5px solid var(--spm-preto);
+  white-space: nowrap;
+  position: static;
+  transform: none;
+  width: auto;
+  height: auto;
+}
+#color-azul:empty::after { content: "Azul · 1"; }
+#color-amarelo:empty::after { content: "Amarelo · 2"; }
+#color-vermelho:empty::after { content: "Vermelho · 3"; }
+#color-verde:empty::after { content: "Verde · 4"; }
+#color-branco:empty::after { content: "Branco · 5"; }
+#color-preto:empty::after { content: "Preto · 6"; }
+
+.swatch-btn[aria-checked="true"] {
+  outline: 3px solid var(--spm-preto);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--spm-amarelo);
+}
+.swatch-btn:empty[aria-checked="true"]::after {
+  content: "✓ " attr(data-ai-value);
+  background: var(--spm-amarelo);
+}
+#color-azul:empty[aria-checked="true"]::after { content: "✓ Azul · 1"; }
+#color-amarelo:empty[aria-checked="true"]::after { content: "✓ Amarelo · 2"; }
+#color-vermelho:empty[aria-checked="true"]::after { content: "✓ Vermelho · 3"; }
+#color-verde:empty[aria-checked="true"]::after { content: "✓ Verde · 4"; }
+#color-branco:empty[aria-checked="true"]::after { content: "✓ Branco · 5"; }
+#color-preto:empty[aria-checked="true"]::after { content: "✓ Preto · 6"; }
+
+/* Entrada de texto */
+.spm-text-entry { display: flex; flex-direction: column; gap: 4px; }
+.spm-text-entry label { font-weight: 700; font-size: 13px; }
+#input-text {
+  min-height: var(--spm-alvo);
+  padding: 6px 10px;
+  border: var(--spm-borda-w) solid var(--spm-preto);
+  border-radius: var(--spm-raio-sm);
+  background: var(--spm-branco);
+  color: var(--spm-preto);
+}
+
+/* Palco: quadro 4:3 centralizado, os dois canvas sobrepostos exatamente */
+.spm-stage {
+  container-type: size;
+  min-height: 0;
+}
+.canvas-frame {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  width: min(calc(100% - 36px), calc((100cqh - 36px) * 4 / 3));
+  max-width: none;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  background: var(--spm-branco);
+  border: 3px solid var(--spm-preto);
+  border-radius: 4px;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.85);
+  overflow: hidden;
+}
+#canvas-principal, #canvas-grid, .canvas-frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  aspect-ratio: auto;
+}
+#canvas-principal { background: var(--spm-branco); }
+#canvas-grid { pointer-events: none; z-index: 2; }
+
+/* Símbolo do canto com rótulo visível mesmo sem texto no HTML */
+#btn-ai-a11y, .a11y-corner-btn {
+  width: auto;
+  height: auto;
+  background: var(--spm-branco);
+  border: 3px solid var(--spm-preto);
+  border-radius: 999px;
+}
+#btn-ai-a11y:not(:has(.a11y-text))::after {
+  content: "Acessibilidade";
+  font-weight: 800;
+  font-size: 14px;
+  padding-right: 8px;
+  white-space: nowrap;
+}
+
+/* Painel */
+#ai-a11y-panel details, .ai-panel details {
+  border: 2px solid var(--spm-preto);
+  border-radius: var(--spm-raio-sm);
+  padding: 6px 10px;
+  background: var(--spm-branco);
+}
+#ai-a11y-panel summary, .ai-panel summary { cursor: pointer; font-weight: 700; min-height: 28px; }
+.ai-api-summary { margin: 6px 0 2px; padding-left: 18px; font-size: 12.5px; }
+.ai-api-summary li { margin: 2px 0; }
+#ai-command-result { margin: 0; font-size: 13px; font-weight: 700; color: var(--spm-verde); }
+#ai-command-result:empty { display: none; }
+#btn-ai-close { background: var(--spm-branco); }
+
+.spm-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Alto contraste também pela classe usada pelo app.js */
+html.high-contrast { --spm-palco: #000000; --spm-foco: #FFCF00; }
+html.high-contrast .spm-header { background: var(--spm-preto); border-bottom-color: var(--spm-amarelo); }
+html.high-contrast .spm-stage { background: var(--spm-preto); }
+html.high-contrast .spm-toolbar, html.high-contrast .ai-panel { background: var(--spm-branco); color: var(--spm-preto); }
+html.high-contrast .tool-btn,
+html.high-contrast .swatch-btn,
+html.high-contrast .spm-header button,
+html.high-contrast .ai-panel button { border-width: 3px; }
+html.high-contrast .tool-btn[aria-pressed="true"] { background: var(--spm-amarelo); color: var(--spm-preto); }
+html.high-contrast .canvas-frame { border-width: 4px; outline: 3px solid var(--spm-amarelo); }
+html.high-contrast .spm-header h1, html.high-contrast .spm-title { text-shadow: none; }
+html.high-contrast #ai-status-badge { background: var(--spm-amarelo); color: var(--spm-preto); }
+html.high-contrast :focus-visible { outline: 4px solid var(--spm-amarelo); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .spm-header h1 { font-size: 19px; }
+  .spm-flag-mini { width: 40px; height: 27px; }
+  .spm-header-actions { order: 3; width: 100%; margin-left: 0; gap: 6px; justify-content: space-between; }
+  .spm-header-actions button { flex: 1 1 0; padding: 6px 4px; font-size: 13px; }
+  #ai-status-badge { margin-left: auto; }
+  .spm-toolbar { border-right: 0; border-top: 3px solid var(--spm-preto); }
+  .spm-tools { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .tool-btn { flex-direction: column; justify-content: center; gap: 2px; text-align: center; padding: 5px 2px; font-size: 11.5px; }
+  .tool-btn::after { display: none; }
+  .spm-palette { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .swatch-btn:empty::after { font-size: 9.5px; padding: 2px 3px; }
+  #btn-ai-a11y:not(:has(.a11y-text))::after { display: none; }
+  .canvas-frame { width: min(calc(100% - 20px), calc((100cqh - 20px) * 4 / 3)); box-shadow: 4px 4px 0 rgba(0,0,0,0.85); }
+}
+@media (max-width: 400px) {
+  .swatch-btn:empty::after { font-size: 9px; padding: 2px; }
+  .tool-btn { font-size: 10.5px; }
+}
+
+
+/* ==========================================================================
+   Ajustes finais: canvas contido no palco, status sem estourar, canto livre
+   ========================================================================== */
+.spm-stage,
+.spm-toolbar,
+.spm-statusbar,
+#ai-active-info { min-width: 0; max-width: 100%; }
+.spm-stage { overflow: hidden; }
+
+.canvas-frame {
+  width: auto !important;
+  height: auto !important;
+  max-width: calc(100% - 36px) !important;
+  max-height: calc(100% - 28px) !important;
+  aspect-ratio: 4 / 3;
+  justify-self: center;
+  align-self: center;
+}
+/* se a altura limitar, a largura acompanha a proporção */
+@supports (width: 1cqh) {
+  .canvas-frame {
+    width: min(calc(100cqw - 36px), calc((100cqh - 28px) * 4 / 3)) !important;
+    max-height: none !important;
+  }
+}
+
+/* Botão de acessibilidade cabe dentro da barra de status, sem cobrir o canvas */
+:root { --spm-a11y-size: 56px; }
+#btn-ai-a11y, .a11y-corner-btn {
+  bottom: 6px;
+  right: 12px;
+  min-height: 0;
+  height: 52px;
+  padding: 2px 12px 2px 2px;
+}
+#btn-ai-a11y img, #btn-ai-a11y svg, .a11y-corner-btn img, .a11y-corner-btn svg {
+  width: 44px;
+  height: 44px;
+}
+.spm-statusbar { padding-right: 230px; }
+
+#ai-active-info {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .spm-statusbar {
+    padding-right: 76px;
+    overflow: hidden;
+  }
+  #ai-active-info { font-size: 12px; }
+  .canvas-frame {
+    max-width: calc(100% - 20px) !important;
+  }
+  @supports (width: 1cqh) {
+    .canvas-frame {
+      width: min(calc(100cqw - 20px), calc((100cqh - 20px) * 4 / 3)) !important;
+    }
+  }
+  #btn-ai-a11y, .a11y-corner-btn {
+    width: 56px;
+    height: 56px;
+    padding: 2px;
+    right: 8px;
+    bottom: 4px;
+  }
+  #btn-ai-a11y img, #btn-ai-a11y svg, .a11y-corner-btn img, .a11y-corner-btn svg {
+    width: 46px;
+    height: 46px;
+  }
+  .tool-btn { font-size: 10px; letter-spacing: -0.2px; padding-left: 1px; padding-right: 1px; }
+  .tool-btn .tool-label { font-size: 10px; }
+}
+
+/* mockup: atalho duplicado e rótulo Vermelho */
+.tool-btn:has(kbd)::after { content: none !important; display: none; }
+.swatch-btn .swatch-name { overflow: visible; text-overflow: clip; font-size: 12px; }
+
+
+/* ---------- Canto inferior direito reservado para o símbolo ---------- */
+.spm-statusbar { min-height: 60px; }
+#btn-ai-a11y, .a11y-corner-btn { bottom: 4px; right: 10px; height: 52px; }
+.spm-statusbar { padding-right: 220px; }
+
+@media (max-width: 900px) {
+  .spm-statusbar { min-height: 60px; padding-right: 72px; }
+  /* sobe o símbolo para a faixa da barra de status, acima da barra de ferramentas */
+  #btn-ai-a11y, .a11y-corner-btn {
+    bottom: auto;
+    top: auto;
+    bottom: calc(160px + 2px);
+  }
+  .spm-toolbar { padding-bottom: 10px; }
+}
+
+
+/* ---------- Quadro 4:3 sempre dentro do palco (altura limitada pela viewport) ---------- */
+.canvas-frame {
+  height: min(calc(100dvh - 176px), calc((100vw - 236px - 48px) * 3 / 4)) !important;
+  width: auto !important;
+  max-width: calc(100% - 32px) !important;
+  max-height: calc(100% - 24px) !important;
+  aspect-ratio: 4 / 3 !important;
+}
+@media (max-width: 900px) {
+  .canvas-frame {
+    height: min(calc(100dvh - 100px - 60px - 160px - 24px), calc((100vw - 20px) * 3 / 4)) !important;
+    max-width: calc(100% - 16px) !important;
+  }
+}
+
+
+/* ---------- Celular: texto da barra de status nunca passa por baixo do símbolo ---------- */
+@media (max-width: 900px) {
+  .spm-statusbar { padding-right: 78px; }
+  #ai-active-info { font-size: 11.5px; }
+  .spm-palette .swatch-btn { min-height: 44px; }
+  .spm-tools .tool-btn { min-height: 46px; }
+}
+
+
+/* ---------- Mensagens longas de estado não podem alargar a página no celular ---------- */
+#ai-status-badge, .ai-status-badge { max-width: 100%; min-width: 0; }
+@media (max-width: 900px) {
+  html, body { max-width: 100vw; overflow-x: hidden; }
+  #ai-status-badge, .ai-status-badge {
+    max-width: calc(100vw - 130px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    line-height: 24px;
+  }
+  #ai-a11y-panel, .ai-panel { max-width: calc(100vw - 16px); }
+  /* barra de status em duas linhas para mostrar ferramenta, cor e espessura inteiras */
+  .spm-statusbar { flex-wrap: wrap; align-content: center; row-gap: 2px; }
+  #ai-active-info { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.15; flex: 1 1 0; }
+}
+
+
+/* ---------- Celular: painel IA termina acima do símbolo e não cobre a barra de ferramentas ---------- */
+@media (max-width: 900px) {
+  #ai-a11y-panel, .ai-panel {
+    bottom: 222px;
+    max-height: calc(100dvh - 222px - 8px);
+  }
+}
+
+@media (max-width: 900px) {
+  #ai-a11y-panel, .ai-panel { top: 8px; bottom: 222px; height: auto; }
+}
+
+</style>
+  <!-- Ajuste de encaixe: o quadro 4:3 do design pode passar da largura no celular; limita sem editar styles.css. -->
+  <style id="spm-fit-override">
+    @media (max-width: 900px) {
+      .canvas-frame { width: calc(100% - 16px) !important; max-width: calc(100% - 16px) !important; }
+    }
+    .spm-statusbar { max-width: 100%; }
+  </style>
+</head>
+<body>
+  <header class="spm-header">
+    <svg class="spm-flag-mini" viewBox="0 0 60 40" width="48" height="32" role="img" aria-label="Bandeira de Saint-Pierre e Miquelon">
+      <rect width="60" height="40" fill="#0092C8"/>
+      <rect width="20" height="13" fill="#CC0000"/>
+      <path d="M0 0 L7 0 L0 7 Z M20 0 L13 0 L20 7 Z M0 13 L7 13 L0 6 Z M20 13 L13 13 L20 6 Z" fill="#08672F"/>
+      <path d="M8 0 H12 V4.5 H20 V8.5 H12 V13 H8 V8.5 H0 V4.5 H8 Z" fill="#FFFFFF"/>
+      <rect y="13" width="20" height="14" fill="#FFFFFF"/>
+      <g fill="#000000">
+        <path d="M5 16 l1 2 2 .3 -1.5 1.2 .4 2 -1.9-1 -1.9 1 .4-2 -1.5-1.2 2-.3z"/>
+        <path d="M15 16 l1 2 2 .3 -1.5 1.2 .4 2 -1.9-1 -1.9 1 .4-2 -1.5-1.2 2-.3z"/>
+        <path d="M10 21 l1 2 2 .3 -1.5 1.2 .4 2 -1.9-1 -1.9 1 .4-2 -1.5-1.2 2-.3z"/>
+      </g>
+      <rect y="27" width="20" height="13" fill="#CC0000"/>
+      <g fill="#FFCF00">
+        <rect x="3" y="29" width="8" height="3" rx="1"/>
+        <rect x="3" y="35" width="8" height="3" rx="1"/>
+      </g>
+      <path d="M24 24 q6 -10 14 -8 l12 0 q4 2 6 6 l-4 4 q-14 4 -28 -2z" fill="#FFCF00" stroke="#000" stroke-width="0.6"/>
+      <path d="M30 16 l1 -8 6 2 -5 2z M40 16 l1 -9 6 2 -5 2z" fill="#FFCF00" stroke="#000" stroke-width="0.5"/>
+      <path d="M22 30 q4 -2 8 0 t8 0 t8 0 t8 0" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+      <path d="M26 35 q4 -2 8 0 t8 0 t8 0" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+    </svg>
+    <h1>Desenho SPM</h1>
+    <div class="spm-header-actions" role="group" aria-label="Ações rápidas">
+      <button type="button" id="btn-undo" data-ai-action="undo" aria-label="Desfazer (Ctrl+Z)" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
+      <button type="button" id="btn-redo" data-ai-action="redo" aria-label="Refazer (Ctrl+Y)" title="Refazer (Ctrl+Y)">↷ Refazer</button>
+      <button type="button" id="btn-clear" data-ai-action="clear" aria-label="Limpar tela">Limpar</button>
+      <button type="button" id="btn-export" data-ai-action="export" aria-label="Exportar PNG">Exportar PNG</button>
+      <button type="button" id="btn-toggle-grid" data-ai-action="toggle-grid" aria-pressed="false" aria-label="Mostrar grade de coordenadas">Grade</button>
+    </div>
+    <output id="ai-status-badge" aria-live="polite" data-ai-role="status">Pronto</output>
+  </header>
+
+  <main class="spm-workspace">
+    <aside class="spm-toolbar" role="toolbar" aria-label="Ferramentas de desenho">
+      <div class="spm-tools" role="group" aria-label="Ferramentas">
+        <button type="button" class="tool-btn" id="tool-brush" data-ai-action="set-tool" data-ai-value="brush" aria-pressed="true" aria-label="Pincel (B)" title="Pincel (B)">🖌️ Pincel</button>
+        <button type="button" class="tool-btn" id="tool-eraser" data-ai-action="set-tool" data-ai-value="eraser" aria-pressed="false" aria-label="Borracha (E)" title="Borracha (E)">Borracha</button>
+        <button type="button" class="tool-btn" id="tool-line" data-ai-action="set-tool" data-ai-value="line" aria-pressed="false" aria-label="Linha (L)" title="Linha (L)">Linha</button>
+        <button type="button" class="tool-btn" id="tool-rect" data-ai-action="set-tool" data-ai-value="rect" aria-pressed="false" aria-label="Retângulo (R)" title="Retângulo (R)">Retângulo</button>
+        <button type="button" class="tool-btn" id="tool-circle" data-ai-action="set-tool" data-ai-value="circle" aria-pressed="false" aria-label="Círculo (C)" title="Círculo (C)">Círculo</button>
+        <button type="button" class="tool-btn" id="tool-fill" data-ai-action="set-tool" data-ai-value="fill" aria-pressed="false" aria-label="Balde de tinta (G)" title="Balde (G)">Balde</button>
+        <button type="button" class="tool-btn" id="tool-text" data-ai-action="set-tool" data-ai-value="text" aria-pressed="false" aria-label="Texto (T)" title="Texto (T)">Texto</button>
+      </div>
+
+      <div class="spm-size">
+        <label for="input-size">Espessura: <output id="size-value" for="input-size">8px</output></label>
+        <input type="range" id="input-size" min="1" max="64" value="8" step="1" data-ai-action="set-size" aria-valuemin="1" aria-valuemax="64" aria-valuenow="8" aria-label="Espessura do traço">
+      </div>
+
+      <div class="spm-palette" role="radiogroup" aria-label="Paleta Saint-Pierre e Miquelon">
+        <button type="button" class="swatch-btn" id="color-azul" role="radio" data-ai-action="set-color" data-ai-value="azul" data-hex="#0092C8" aria-label="Azul Atlântico (#0092C8)" aria-checked="true" title="Azul Atlântico (1)" style="background:#0092C8"></button>
+        <button type="button" class="swatch-btn" id="color-amarelo" role="radio" data-ai-action="set-color" data-ai-value="amarelo" data-hex="#FFCF00" aria-label="Amarelo Dourado (#FFCF00)" aria-checked="false" title="Amarelo Dourado (2)" style="background:#FFCF00"></button>
+        <button type="button" class="swatch-btn" id="color-vermelho" role="radio" data-ai-action="set-color" data-ai-value="vermelho" data-hex="#CC0000" aria-label="Vermelho Basco (#CC0000)" aria-checked="false" title="Vermelho Basco (3)" style="background:#CC0000"></button>
+        <button type="button" class="swatch-btn" id="color-verde" role="radio" data-ai-action="set-color" data-ai-value="verde" data-hex="#08672F" aria-label="Verde Cruz (#08672F)" aria-checked="false" title="Verde Cruz (4)" style="background:#08672F"></button>
+        <button type="button" class="swatch-btn" id="color-branco" role="radio" data-ai-action="set-color" data-ai-value="branco" data-hex="#FFFFFF" aria-label="Branco Arminho (#FFFFFF)" aria-checked="false" title="Branco Arminho (5)" style="background:#FFFFFF"></button>
+        <button type="button" class="swatch-btn" id="color-preto" role="radio" data-ai-action="set-color" data-ai-value="preto" data-hex="#000000" aria-label="Preto Contorno (#000000)" aria-checked="false" title="Preto Contorno (6)" style="background:#000000"></button>
+      </div>
+
+      <div class="spm-text-entry" id="text-entry" hidden>
+        <label for="input-text">Texto para escrever na tela</label>
+        <input type="text" id="input-text" maxlength="80" placeholder="Digite e toque na tela" autocomplete="off">
+      </div>
+    </aside>
+
+    <section class="spm-stage" aria-label="Área de desenho">
+      <div class="canvas-frame">
+        <canvas id="canvas-principal" width="800" height="600" data-ai-role="drawing-canvas" aria-label="Tela de desenho 800 por 600" role="img" tabindex="0" style="touch-action:none"></canvas>
+        <canvas id="canvas-grid" width="800" height="600" aria-hidden="true" data-ai-role="coordinate-grid" style="pointer-events:none"></canvas>
+      </div>
+      <footer class="spm-statusbar">
+        <span id="ai-coords" data-ai-role="coords">X: 0, Y: 0</span>
+        <span id="ai-active-info" data-ai-role="active-info">Ferramenta: Pincel | Cor: Azul Atlântico (#0092C8) | 8px</span>
+      </footer>
+    </section>
+  </main>
+
+  <button type="button" id="btn-ai-a11y" class="a11y-corner-btn" aria-label="Painel de Acessibilidade para IA" aria-expanded="false" aria-controls="ai-a11y-panel" data-ai-action="toggle-ai-panel" title="Painel de Acessibilidade para IA">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" focusable="false">
+      <circle cx="32" cy="32" r="31" fill="#000000"/>
+      <circle cx="32" cy="32" r="28.5" fill="#FFCF00"/>
+      <circle cx="32" cy="32" r="25.5" fill="#0092C8"/>
+      <g fill="#FFFFFF">
+        <circle cx="33" cy="15.5" r="4.6"/>
+        <path d="M25.2 22.2c0-1.5 1.2-2.6 2.7-2.6h9.6c1.4 0 2.5 1 2.7 2.3l1.6 8.1c.3 1.4-.6 2.7-2 3-1.3.3-2.6-.6-2.9-1.9l-.9-4.6h-4.6l1.2 6.2h6.1c1.2 0 2.3.8 2.6 2l2.6 9.1c.4 1.4-.4 2.8-1.8 3.2-1.4.4-2.8-.4-3.2-1.8l-2.1-7.3h-8.2c-1.2 0-2.2-.8-2.5-2l-1.9-9.4c-.1-.4-.1-.9 0-1.3z"/>
+        <path d="M27.6 36.2c-3.9 1.3-6.6 5-6.6 9.3 0 5.5 4.5 9.9 9.9 9.9 4.2 0 7.9-2.7 9.3-6.5l-3.9-1.4c-.8 2.2-2.9 3.7-5.4 3.7-3.2 0-5.7-2.6-5.7-5.7 0-2.5 1.6-4.6 3.9-5.4z"/>
+      </g>
+    </svg>
+  </button>
+
+  <aside id="ai-a11y-panel" class="ai-panel" role="dialog" aria-modal="false" aria-labelledby="ai-panel-title" hidden data-ai-role="ai-panel">
+    <h2 id="ai-panel-title">Acessibilidade para IA</h2>
+    <p>Uma IA pode desenhar por <code>window.DesenhoSPM</code>, pelos atributos <code>data-ai-action</code> ou colando comandos JSON abaixo.</p>
+    <details>
+      <summary>Resumo da API <code>window.DesenhoSPM</code></summary>
+      <ul class="ai-api-summary">
+        <li><code>getCapabilities()</code> — ferramentas, cores, dimensões e schema</li>
+        <li><code>getState()</code> — estado atual</li>
+        <li><code>setTool(tool)</code> — brush, eraser, line, rect, circle, fill, text</li>
+        <li><code>setColor(idOrHex)</code> — azul, amarelo, vermelho, verde, branco, preto ou #hex</li>
+        <li><code>setSize(px)</code> — 1 a 64</li>
+        <li><code>drawStroke(points, opts)</code> — points [[x,y], ...]</li>
+        <li><code>drawShape(type, params, opts)</code> — line, rect, circle, polygon, text</li>
+        <li><code>floodFill(x, y, color)</code></li>
+        <li><code>clear(bgColor)</code>, <code>undo()</code>, <code>redo()</code></li>
+        <li><code>toggleGrid(force)</code>, <code>toggleHighContrast(force)</code></li>
+        <li><code>runCommands(commands)</code>, <code>exportPNG()</code></li>
+      </ul>
+    </details>
+    <div class="ai-panel-actions">
+      <button type="button" id="btn-toggle-contrast" data-ai-action="toggle-contrast" aria-pressed="false">Alto Contraste</button>
+      <button type="button" id="btn-ai-demo" data-ai-action="run-demo">Demonstração: bandeira SPM</button>
+      <button type="button" id="btn-ai-close" data-ai-action="close-ai-panel" aria-label="Fechar painel de acessibilidade">Fechar</button>
+    </div>
+    <label for="ai-command-input">Comandos JSON</label>
+    <textarea id="ai-command-input" data-ai-role="command-input" spellcheck="false" placeholder='[{"cmd":"setColor","args":["vermelho"]},{"cmd":"drawShape","args":["circle",{"cx":400,"cy":300,"r":80,"fill":true}]}]'></textarea>
+    <div class="ai-panel-actions">
+      <button type="button" id="btn-ai-run" data-ai-action="run-commands">Executar comandos</button>
+    </div>
+    <p id="ai-command-result" aria-live="polite"></p>
+    <h3 id="ai-state-title">Estado atual</h3>
+    <pre id="ai-state-json" aria-live="polite" aria-labelledby="ai-state-title" data-ai-role="state"></pre>
+  </aside>
+
+  <div id="a11y-announcer" class="spm-sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+/* Desenho SPM — Programação: Grok Bot
+ * Motor Canvas 2D + camada de acessibilidade para IA (window.DesenhoSPM).
+ * Sem dependências externas. */
+(function () {
+  "use strict";
+
+  var W = 800, H = 600;
+  var MAX_HISTORY = 30;
+
+  var PALETTE = [
+    { id: "azul", name: "Azul Atlântico", hex: "#0092C8", shortcut: "1" },
+    { id: "amarelo", name: "Amarelo Dourado", hex: "#FFCF00", shortcut: "2" },
+    { id: "vermelho", name: "Vermelho Basco", hex: "#CC0000", shortcut: "3" },
+    { id: "verde", name: "Verde Cruz", hex: "#08672F", shortcut: "4" },
+    { id: "branco", name: "Branco Arminho", hex: "#FFFFFF", shortcut: "5" },
+    { id: "preto", name: "Preto Contorno", hex: "#000000", shortcut: "6" }
+  ];
+  var TOOLS = [
+    { id: "brush", name: "Pincel", shortcut: "B" },
+    { id: "eraser", name: "Borracha", shortcut: "E" },
+    { id: "line", name: "Linha", shortcut: "L" },
+    { id: "rect", name: "Retângulo", shortcut: "R" },
+    { id: "circle", name: "Círculo", shortcut: "C" },
+    { id: "fill", name: "Balde", shortcut: "G" },
+    { id: "text", name: "Texto", shortcut: "T" }
+  ];
+
+  var canvas = document.getElementById("canvas-principal");
+  var gridCanvas = document.getElementById("canvas-grid");
+  var ctx = canvas.getContext("2d", { willReadFrequently: true });
+  var gctx = gridCanvas.getContext("2d");
+
+  var state = {
+    tool: "brush",
+    color: "#0092C8",
+    colorId: "azul",
+    size: 8,
+    gridVisible: false,
+    highContrast: false,
+    bg: "#FFFFFF"
+  };
+
+  var undoStack = [];
+  var redoStack = [];
+  var pointer = { x: 0, y: 0 };
+  var drawing = false;
+  var activePointerId = null;
+  var startPt = null;
+  var strokePts = [];
+  var snapshotBefore = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function normHex(v) {
+    if (typeof v !== "string") return null;
+    var s = v.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toUpperCase();
+    if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+      return ("#" + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toUpperCase();
+    }
+    if (/^[0-9a-fA-F]{6}$/.test(s)) return ("#" + s).toUpperCase();
+    return null;
+  }
+
+  function findColor(idOrHex) {
+    if (typeof idOrHex !== "string") return null;
+    var key = idOrHex.trim().toLowerCase();
+    for (var i = 0; i < PALETTE.length; i++) {
+      if (PALETTE[i].id === key || PALETTE[i].name.toLowerCase() === key) return PALETTE[i];
+    }
+    var hex = normHex(idOrHex);
+    if (!hex) return null;
+    for (var j = 0; j < PALETTE.length; j++) {
+      if (PALETTE[j].hex === hex) return PALETTE[j];
+    }
+    return { id: null, name: "Personalizada", hex: hex };
+  }
+
+  function hexToRgb(hex) {
+    var h = normHex(hex) || "#000000";
+    return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  }
+
+  function toolName(id) {
+    for (var i = 0; i < TOOLS.length; i++) if (TOOLS[i].id === id) return TOOLS[i].name;
+    return id;
+  }
+
+  function colorLabel() {
+    var c = findColor(state.color);
+    return (c ? c.name : "Cor") + " (" + state.color + ")";
+  }
+
+  function announce(msg) {
+    var badge = $("ai-status-badge");
+    if (badge) badge.textContent = msg;
+    var live = $("a11y-announcer");
+    if (live) live.textContent = msg;
+  }
+
+  function snapshot() {
+    return ctx.getImageData(0, 0, W, H);
+  }
+
+  function pushUndo(img) {
+    undoStack.push(img || snapshot());
+    if (undoStack.length > MAX_HISTORY) undoStack.shift();
+    redoStack.length = 0;
+  }
+
+  function restore(img) {
+    ctx.putImageData(img, 0, 0);
+  }
+
+  /* ---------- UI sync ---------- */
+  function syncUI() {
+    TOOLS.forEach(function (t) {
+      var b = $("tool-" + t.id);
+      if (b) b.setAttribute("aria-pressed", state.tool === t.id ? "true" : "false");
+    });
+    PALETTE.forEach(function (c) {
+      var b = $("color-" + c.id);
+      if (b) b.setAttribute("aria-checked", state.color === c.hex ? "true" : "false");
+    });
+    var size = $("input-size");
+    if (size && String(size.value) !== String(state.size)) size.value = String(state.size);
+    if (size) size.setAttribute("aria-valuenow", String(state.size));
+    var sv = $("size-value");
+    if (sv) sv.textContent = state.size + "px";
+    var info = $("ai-active-info");
+    if (info) info.textContent = "Ferramenta: " + toolName(state.tool) + " | Cor: " + colorLabel() + " | " + state.size + "px";
+    var gridBtn = $("btn-toggle-grid");
+    if (gridBtn) gridBtn.setAttribute("aria-pressed", state.gridVisible ? "true" : "false");
+    var contrastBtn = $("btn-toggle-contrast");
+    if (contrastBtn) contrastBtn.setAttribute("aria-pressed", state.highContrast ? "true" : "false");
+    var undoBtn = $("btn-undo");
+    if (undoBtn) undoBtn.disabled = undoStack.length === 0;
+    var redoBtn = $("btn-redo");
+    if (redoBtn) redoBtn.disabled = redoStack.length === 0;
+    var textEntry = $("text-entry");
+    if (textEntry) textEntry.hidden = state.tool !== "text";
+    gridCanvas.style.visibility = state.gridVisible ? "visible" : "hidden";
+    document.documentElement.classList.toggle("high-contrast", state.highContrast);
+    document.documentElement.setAttribute("data-high-contrast", state.highContrast ? "true" : "false");
+    updateStateJson();
+  }
+
+  function getState() {
+    return {
+      width: W,
+      height: H,
+      tool: state.tool,
+      color: state.color,
+      colorId: state.colorId,
+      size: state.size,
+      gridVisible: state.gridVisible,
+      highContrast: state.highContrast,
+      undoCount: undoStack.length,
+      redoCount: redoStack.length,
+      background: state.bg,
+      pointer: { x: Math.round(pointer.x), y: Math.round(pointer.y) }
+    };
+  }
+
+  function updateStateJson() {
+    var pre = $("ai-state-json");
+    if (pre) pre.textContent = JSON.stringify(getState(), null, 2);
+  }
+
+  /* ---------- drawing primitives ---------- */
+  function applyStrokeStyle(color, size, eraser) {
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = size;
+    ctx.strokeStyle = eraser ? state.bg : color;
+    ctx.fillStyle = eraser ? state.bg : color;
+  }
+
+  function strokePolyline(points, color, size, eraser) {
+    if (!points || !points.length) return;
+    ctx.save();
+    applyStrokeStyle(color, size, eraser);
+    if (points.length === 1) {
+      ctx.beginPath();
+      ctx.arc(points[0][0], points[0][1], size / 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(points[0][0], points[0][1]);
+      for (var i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function num(v, d) {
+    var n = Number(v);
+    return isFinite(n) ? n : d;
+  }
+
+  function drawShapeInternal(type, p, opts) {
+    p = p || {};
+    opts = opts || {};
+    var color = opts.color ? (findColor(opts.color) || {}).hex : state.color;
+    if (!color) color = state.color;
+    var size = opts.size != null ? clampSize(opts.size) : state.size;
+    ctx.save();
+    applyStrokeStyle(color, size, false);
+    switch (type) {
+      case "line": {
+        ctx.beginPath();
+        ctx.moveTo(num(p.x1, 0), num(p.y1, 0));
+        ctx.lineTo(num(p.x2, 0), num(p.y2, 0));
+        ctx.stroke();
+        break;
+      }
+      case "rect": {
+        var x = num(p.x, 0), y = num(p.y, 0), w = num(p.w, 0), h = num(p.h, 0);
+        if (p.fill) ctx.fillRect(x, y, w, h);
+        else ctx.strokeRect(x, y, w, h);
+        break;
+      }
+      case "circle": {
+        ctx.beginPath();
+        ctx.ellipse(num(p.cx, 0), num(p.cy, 0), Math.abs(num(p.r, 0)), Math.abs(num(p.ry != null ? p.ry : p.r, 0)), 0, 0, Math.PI * 2);
+        if (p.fill) ctx.fill(); else ctx.stroke();
+        break;
+      }
+      case "polygon": {
+        var pts = Array.isArray(p.points) ? p.points : [];
+        if (pts.length) {
+          ctx.beginPath();
+          ctx.moveTo(num(pts[0][0], 0), num(pts[0][1], 0));
+          for (var i = 1; i < pts.length; i++) ctx.lineTo(num(pts[i][0], 0), num(pts[i][1], 0));
+          ctx.closePath();
+          if (p.fill) ctx.fill(); else ctx.stroke();
+        }
+        break;
+      }
+      case "text": {
+        var fs = p.fontSize != null ? Math.max(4, num(p.fontSize, 24)) : Math.max(12, size * 3);
+        ctx.font = "bold " + fs + "px system-ui, sans-serif";
+        ctx.textBaseline = "top";
+        ctx.fillText(String(p.text == null ? "" : p.text), num(p.x, 0), num(p.y, 0));
+        break;
+      }
+      default:
+        ctx.restore();
+        return false;
+    }
+    ctx.restore();
+    return true;
+  }
+
+  function clampSize(v) {
+    var n = Math.round(Number(v));
+    if (!isFinite(n)) return state.size;
+    return Math.max(1, Math.min(64, n));
+  }
+
+  /* Scanline flood fill with tolerance. */
+  function floodFillInternal(x, y, colorHex, tolerance) {
+    x = Math.floor(x); y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= W || y >= H) return false;
+    var tol = tolerance == null ? 32 : Math.max(0, Number(tolerance) || 0);
+    var img = ctx.getImageData(0, 0, W, H);
+    var data = img.data;
+    var fill = hexToRgb(colorHex);
+    var start = (y * W + x) * 4;
+    var tr = data[start], tg = data[start + 1], tb = data[start + 2], ta = data[start + 3];
+    if (Math.abs(tr - fill[0]) <= 0 && Math.abs(tg - fill[1]) <= 0 && Math.abs(tb - fill[2]) <= 0 && ta === 255) {
+      // already the fill color exactly: still ok to "fill", but nothing changes
+    }
+    function match(i) {
+      return Math.abs(data[i] - tr) <= tol &&
+        Math.abs(data[i + 1] - tg) <= tol &&
+        Math.abs(data[i + 2] - tb) <= tol &&
+        Math.abs(data[i + 3] - ta) <= tol;
+    }
+    if (Math.abs(tr - fill[0]) <= tol && Math.abs(tg - fill[1]) <= tol && Math.abs(tb - fill[2]) <= tol && ta === 255 &&
+        tr === fill[0] && tg === fill[1] && tb === fill[2]) {
+      return false;
+    }
+    var visited = new Uint8Array(W * H);
+    var stack = [x, y];
+    while (stack.length) {
+      var cy = stack.pop();
+      var cx = stack.pop();
+      var idx = cy * W + cx;
+      if (visited[idx]) continue;
+      // walk left
+      var lx = cx;
+      while (lx >= 0 && !visited[cy * W + lx] && match((cy * W + lx) * 4)) lx--;
+      lx++;
+      var spanUp = false, spanDown = false;
+      var rx = lx;
+      while (rx < W) {
+        var p = cy * W + rx;
+        if (visited[p] || !match(p * 4)) break;
+        visited[p] = 1;
+        var di = p * 4;
+        data[di] = fill[0]; data[di + 1] = fill[1]; data[di + 2] = fill[2]; data[di + 3] = 255;
+        if (cy > 0) {
+          var up = (cy - 1) * W + rx;
+          var upMatch = !visited[up] && match(up * 4);
+          if (upMatch && !spanUp) { stack.push(rx, cy - 1); spanUp = true; }
+          else if (!upMatch) spanUp = false;
+        }
+        if (cy < H - 1) {
+          var dn = (cy + 1) * W + rx;
+          var dnMatch = !visited[dn] && match(dn * 4);
+          if (dnMatch && !spanDown) { stack.push(rx, cy + 1); spanDown = true; }
+          else if (!dnMatch) spanDown = false;
+        }
+        rx++;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return true;
+  }
+
+  /* ---------- grid ---------- */
+  function drawGrid() {
+    gctx.clearRect(0, 0, W, H);
+    if (!state.gridVisible) return;
+    gctx.save();
+    gctx.lineWidth = 1;
+    gctx.font = "12px system-ui, sans-serif";
+    gctx.textBaseline = "top";
+    for (var x = 0; x <= W; x += 100) {
+      gctx.strokeStyle = "rgba(0,0,0,0.35)";
+      gctx.beginPath();
+      gctx.moveTo(x + 0.5, 0);
+      gctx.lineTo(x + 0.5, H);
+      gctx.stroke();
+      gctx.fillStyle = "#000000";
+      gctx.fillText(String(x), Math.min(x + 3, W - 28), 3);
+    }
+    for (var y = 100; y <= H; y += 100) {
+      gctx.strokeStyle = "rgba(0,0,0,0.35)";
+      gctx.beginPath();
+      gctx.moveTo(0, y + 0.5);
+      gctx.lineTo(W, y + 0.5);
+      gctx.stroke();
+      gctx.fillStyle = "#000000";
+      gctx.fillText(String(y), 3, y + 3);
+    }
+    gctx.restore();
+  }
+
+  /* ---------- coordinate mapping ---------- */
+  function toCanvas(ev) {
+    var rect = canvas.getBoundingClientRect();
+    var sx = rect.width ? W / rect.width : 1;
+    var sy = rect.height ? H / rect.height : 1;
+    return {
+      x: (ev.clientX - rect.left) * sx,
+      y: (ev.clientY - rect.top) * sy
+    };
+  }
+
+  function updateCoords(pt) {
+    pointer.x = pt.x; pointer.y = pt.y;
+    var el = $("ai-coords");
+    if (el) el.textContent = "X: " + Math.round(pt.x) + ", Y: " + Math.round(pt.y);
+  }
+
+  /* ---------- pointer interaction ---------- */
+  function shapeFromDrag(tool, a, b) {
+    if (tool === "line") return { type: "line", params: { x1: a.x, y1: a.y, x2: b.x, y2: b.y } };
+    if (tool === "rect") {
+      return { type: "rect", params: { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) } };
+    }
+    if (tool === "circle") {
+      var cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      return { type: "circle", params: { cx: cx, cy: cy, r: Math.abs(b.x - a.x) / 2, ry: Math.abs(b.y - a.y) / 2 } };
+    }
+    return null;
+  }
+
+  function placeText(pt) {
+    var input = $("input-text");
+    var text = input && input.value ? input.value : "";
+    if (!text) {
+      text = window.prompt("Texto para escrever na tela:", "") || "";
+      if (input && text) input.value = text;
+    }
+    if (!text) { announce("Nenhum texto informado"); return; }
+    pushUndo();
+    drawShapeInternal("text", { x: pt.x, y: pt.y, text: text, fontSize: Math.max(12, state.size * 3) }, { color: state.color, size: state.size });
+    announce("Texto escrito");
+    syncUI();
+  }
+
+  canvas.addEventListener("pointerdown", function (ev) {
+    if (ev.button != null && ev.button !== 0 && ev.pointerType === "mouse") return;
+    ev.preventDefault();
+    var pt = toCanvas(ev);
+    updateCoords(pt);
+    if (state.tool === "fill") {
+      pushUndo();
+      floodFillInternal(pt.x, pt.y, state.color);
+      announce("Área preenchida");
+      syncUI();
+      return;
+    }
+    if (state.tool === "text") {
+      placeText(pt);
+      return;
+    }
+    drawing = true;
+    activePointerId = ev.pointerId;
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+    startPt = pt;
+    snapshotBefore = snapshot();
+    strokePts = [[pt.x, pt.y]];
+    if (state.tool === "brush" || state.tool === "eraser") {
+      strokePolyline(strokePts, state.color, state.size, state.tool === "eraser");
+    }
+  });
+
+  canvas.addEventListener("pointermove", function (ev) {
+    var pt = toCanvas(ev);
+    updateCoords(pt);
+    if (!drawing || ev.pointerId !== activePointerId) return;
+    ev.preventDefault();
+    if (state.tool === "brush" || state.tool === "eraser") {
+      var last = strokePts[strokePts.length - 1];
+      strokePts.push([pt.x, pt.y]);
+      strokePolyline([last, [pt.x, pt.y]], state.color, state.size, state.tool === "eraser");
+    } else {
+      restore(snapshotBefore);
+      var s = shapeFromDrag(state.tool, startPt, pt);
+      if (s) drawShapeInternal(s.type, s.params, { color: state.color, size: state.size });
+    }
+  });
+
+  function endPointer(ev) {
+    if (!drawing || (ev && ev.pointerId !== activePointerId)) return;
+    drawing = false;
+    activePointerId = null;
+    if (snapshotBefore) {
+      undoStack.push(snapshotBefore);
+      if (undoStack.length > MAX_HISTORY) undoStack.shift();
+      redoStack.length = 0;
+    }
+    snapshotBefore = null;
+    announce(toolName(state.tool) + " aplicado");
+    syncUI();
+  }
+
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+  canvas.addEventListener("pointerleave", function (ev) {
+    if (!drawing) {
+      var el = $("ai-coords");
+      if (el) el.textContent = "X: " + Math.round(pointer.x) + ", Y: " + Math.round(pointer.y);
+    }
+  });
+
+  /* ---------- API ---------- */
+  function setTool(tool) {
+    var t = String(tool || "").toLowerCase();
+    var ok = TOOLS.some(function (x) { return x.id === t; });
+    if (!ok) return { ok: false, error: "Ferramenta desconhecida: " + tool, state: getState() };
+    state.tool = t;
+    announce("Ferramenta: " + toolName(t));
+    syncUI();
+    return { ok: true, state: getState() };
+  }
+
+  function setColor(idOrHex) {
+    var c = findColor(idOrHex);
+    if (!c) return { ok: false, error: "Cor desconhecida: " + idOrHex, state: getState() };
+    state.color = c.hex;
+    state.colorId = c.id;
+    announce("Cor: " + c.name + " (" + c.hex + ")");
+    syncUI();
+    return { ok: true, state: getState() };
+  }
+
+  function setSize(px) {
+    var n = Number(px);
+    if (!isFinite(n)) return { ok: false, error: "Espessura inválida", state: getState() };
+    state.size = clampSize(n);
+    announce("Espessura: " + state.size + "px");
+    syncUI();
+    return { ok: true, state: getState() };
+  }
+
+  function drawStroke(points, opts) {
+    opts = opts || {};
+    if (!Array.isArray(points) || !points.length) return { ok: false, error: "points deve ser [[x,y], ...]", state: getState() };
+    var pts = points.map(function (p) {
+      if (Array.isArray(p)) return [num(p[0], 0), num(p[1], 0)];
+      return [num(p && p.x, 0), num(p && p.y, 0)];
+    });
+    var color = state.color;
+    if (opts.color) {
+      var c = findColor(opts.color);
+      if (!c) return { ok: false, error: "Cor desconhecida: " + opts.color, state: getState() };
+      color = c.hex;
+    }
+    var size = opts.size != null ? clampSize(opts.size) : state.size;
+    var eraser = opts.tool === "eraser";
+    pushUndo();
+    strokePolyline(pts, color, size, eraser);
+    syncUI();
+    return { ok: true, state: getState() };
+  }
+
+  function drawShape(type, params, opts) {
+    var t = String(type || "").toLowerCase();
+    if (["line", "rect", "circle", "polygon", "text"].indexOf(t) < 0) {
+      return { ok: false, error: "Forma desconhecida: " + type, state: getState() };
+    }
+    opts = opts || {};
+    if (opts.color && !findColor(opts.color)) return { ok: false, error: "Cor desconhecida: " + opts.color, state: getState() };
+    pushUndo();
+    drawShapeInternal(t, params || {}, opts);
+    syncUI();
+    return { ok: true, state: getState() };
+  }
+
+  function floodFill(x, y, color) {
+    var hex = state.color;
+    if (color != null) {
+      var c = findColor(color);
+      if (!c) return { ok: false, error: "Cor desconhecida: " + color, state: getState() };
+      hex = c.hex;
+    }
+    var px = num(x, NaN), py = num(y, NaN);
+    if (!isFinite(px) || !isFinite(py)) return { ok: false, error: "Coordenadas inválidas", state: getState() };
+    pushUndo();
+    var changed = floodFillInternal(px, py, hex);
+    syncUI();
+    return { ok: true, changed: changed, state: getState() };
+  }
+
+  function clear(bgColor) {
+    var hex = "#FFFFFF";
+    if (bgColor != null) {
+      var c = findColor(bgColor);
+      if (!c) return { ok: false, error: "Cor desconhecida: " + bgColor, state: getState() };
+      hex = c.hex;
+    }
+    pushUndo();
+    state.bg = hex;
+    ctx.save();
+    ctx.fillStyle = hex;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    announce("Tela limpa");
+    syncUI();
+    return { ok: true, state: getState() };
+  }
+
+  function undo() {
+    if (!undoStack.length) { announce("Nada para desfazer"); return { ok: false, error: "Nada para desfazer", state: getState() }; }
+    redoStack.push(snapshot());
+    restore(undoStack.pop());
+    announce("Desfeito");
+    syncUI();
+    return { ok: true, state: getState() };
+  }
+
+  function redo() {
+    if (!redoStack.length) { announce("Nada para refazer"); return { ok: false, error: "Nada para refazer", state: getState() }; }
+    undoStack.push(snapshot());
+    restore(redoStack.pop());
+    announce("Refeito");
+    syncUI();
+    return { ok: true, state: getState() };
+  }
+
+  function toggleGrid(force) {
+    state.gridVisible = typeof force === "boolean" ? force : !state.gridVisible;
+    drawGrid();
+    announce(state.gridVisible ? "Grade visível" : "Grade oculta");
+    syncUI();
+    return { ok: true, gridVisible: state.gridVisible, state: getState() };
+  }
+
+  function toggleHighContrast(force) {
+    state.highContrast = typeof force === "boolean" ? force : !state.highContrast;
+    announce(state.highContrast ? "Alto contraste ativado" : "Alto contraste desativado");
+    syncUI();
+    return { ok: true, highContrast: state.highContrast, state: getState() };
+  }
+
+  function exportPNG() {
+    return canvas.toDataURL("image/png");
+  }
+
+  function getCapabilities() {
+    return {
+      version: "1.0.0",
+      canvas: { width: W, height: H },
+      tools: TOOLS.map(function (t) { return { id: t.id, name: t.name, shortcut: t.shortcut }; }),
+      colors: PALETTE.map(function (c) { return { id: c.id, name: c.name, hex: c.hex, shortcut: c.shortcut }; }),
+      size: { min: 1, max: 64 },
+      shapes: ["line", "rect", "circle", "polygon", "text"],
+      methods: ["getCapabilities", "getState", "setTool", "setColor", "setSize", "drawStroke", "drawShape", "floodFill", "clear", "undo", "redo", "toggleGrid", "toggleHighContrast", "runCommands", "exportPNG", "runDemo"],
+      commandSchema: {
+        description: "Array de comandos. Cada item: { cmd: <método>, args: [...] }. Também aceita string JSON.",
+        commands: {
+          setTool: ["tool"],
+          setColor: ["idOrHex"],
+          setSize: ["px"],
+          drawStroke: ["points", "opts?"],
+          drawShape: ["type", "params", "opts?"],
+          floodFill: ["x", "y", "color?"],
+          clear: ["bgColor?"],
+          undo: [],
+          redo: [],
+          toggleGrid: ["force?"],
+          toggleHighContrast: ["force?"],
+          exportPNG: []
+        },
+        example: [
+          { cmd: "clear", args: ["#FFFFFF"] },
+          { cmd: "setColor", args: ["azul"] },
+          { cmd: "drawShape", args: ["rect", { x: 0, y: 0, w: 800, h: 600, fill: true }] }
+        ]
+      }
+    };
+  }
+
+  var CMD_MAP = {
+    settool: "setTool", setcolor: "setColor", setsize: "setSize",
+    drawstroke: "drawStroke", drawshape: "drawShape", floodfill: "floodFill",
+    clear: "clear", undo: "undo", redo: "redo",
+    togglegrid: "toggleGrid", togglehighcontrast: "toggleHighContrast",
+    exportpng: "exportPNG", getstate: "getState", getcapabilities: "getCapabilities"
+  };
+
+  function runCommands(commands) {
+    var list = commands;
+    if (typeof list === "string") {
+      try { list = JSON.parse(list); }
+      catch (e) { return { ok: false, executed: 0, error: "JSON inválido: " + e.message, state: getState() }; }
+    }
+    if (list && !Array.isArray(list) && Array.isArray(list.commands)) list = list.commands;
+    if (list && !Array.isArray(list) && typeof list === "object" && list.cmd) list = [list];
+    if (!Array.isArray(list)) return { ok: false, executed: 0, error: "Esperado um array de comandos", state: getState() };
+
+    var executed = 0;
+    var results = [];
+    var errors = [];
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i] || {};
+      var raw = String(item.cmd || item.command || item.action || "").replace(/[-_\s]/g, "").toLowerCase();
+      var name = CMD_MAP[raw];
+      var args = Array.isArray(item.args) ? item.args : (item.args != null ? [item.args] : []);
+      if (!name) {
+        errors.push({ index: i, error: "Comando desconhecido: " + (item.cmd || item.command || "") });
+        continue;
+      }
+      var res;
+      try { res = api[name].apply(null, args); }
+      catch (e) { res = { ok: false, error: String(e && e.message || e) }; }
+      executed++;
+      results.push({ index: i, cmd: name, ok: !(res && res.ok === false) });
+      if (res && res.ok === false) errors.push({ index: i, cmd: name, error: res.error });
+    }
+    syncUI();
+    var out = { ok: errors.length === 0, executed: executed, results: results, state: getState() };
+    if (errors.length) out.errors = errors;
+    return out;
+  }
+
+  /* Demo: bandeira de Saint-Pierre e Miquelon desenhada só pela API. */
+  function runDemo() {
+    var cmds = [];
+    function C(cmd, args) { cmds.push({ cmd: cmd, args: args || [] }); }
+    C("clear", ["#FFFFFF"]);
+    // Campo azul (lado direito)
+    C("drawShape", ["rect", { x: 0, y: 0, w: 800, h: 600, fill: true }, { color: "azul" }]);
+    // Faixa esquerda
+    var LW = 250;
+    // Topo: quartéis vermelho/verde
+    C("drawShape", ["rect", { x: 0, y: 0, w: LW, h: 190, fill: true }, { color: "vermelho" }]);
+    C("drawShape", ["polygon", { points: [[0, 0], [105, 0], [0, 78]], fill: true }, { color: "verde" }]);
+    C("drawShape", ["polygon", { points: [[LW, 0], [145, 0], [LW, 78]], fill: true }, { color: "verde" }]);
+    C("drawShape", ["polygon", { points: [[0, 190], [105, 190], [0, 112]], fill: true }, { color: "verde" }]);
+    C("drawShape", ["polygon", { points: [[LW, 190], [145, 190], [LW, 112]], fill: true }, { color: "verde" }]);
+    // Cruz branca
+    C("drawShape", ["rect", { x: 105, y: 0, w: 40, h: 190, fill: true }, { color: "branco" }]);
+    C("drawShape", ["rect", { x: 0, y: 78, w: LW, h: 34, fill: true }, { color: "branco" }]);
+    // Meio: arminhos
+    C("drawShape", ["rect", { x: 0, y: 190, w: LW, h: 210, fill: true }, { color: "branco" }]);
+    function ermine(cx, cy) {
+      C("drawShape", ["polygon", { points: [[cx, cy - 16], [cx + 7, cy - 2], [cx + 3, cy + 12], [cx - 3, cy + 12], [cx - 7, cy - 2]], fill: true }, { color: "preto" }]);
+      C("drawShape", ["circle", { cx: cx - 9, cy: cy - 8, r: 3.5, fill: true }, { color: "preto" }]);
+      C("drawShape", ["circle", { cx: cx + 9, cy: cy - 8, r: 3.5, fill: true }, { color: "preto" }]);
+      C("drawShape", ["circle", { cx: cx, cy: cy - 14, r: 3.5, fill: true }, { color: "preto" }]);
+      C("drawShape", ["rect", { x: cx - 2, y: cy + 10, w: 4, h: 12, fill: true }, { color: "preto" }]);
+    }
+    ermine(45, 225); ermine(125, 225); ermine(205, 225);
+    ermine(85, 290); ermine(165, 290);
+    ermine(45, 355); ermine(125, 355); ermine(205, 355);
+    // Base: vermelho com dois leões dourados estilizados
+    C("drawShape", ["rect", { x: 0, y: 400, w: LW, h: 200, fill: true }, { color: "vermelho" }]);
+    function lion(ox, oy) {
+      C("drawShape", ["polygon", { points: [[ox, oy], [ox + 70, oy - 6], [ox + 78, oy + 10], [ox + 60, oy + 22], [ox + 8, oy + 24], [ox - 6, oy + 12]], fill: true }, { color: "amarelo" }]);
+      C("drawShape", ["circle", { cx: ox + 4, cy: oy - 8, r: 14, fill: true }, { color: "amarelo" }]);
+      C("drawStroke", [[[ox + 70, oy], [ox + 100, oy - 16], [ox + 120, oy - 6], [ox + 112, oy + 6]]], { color: "amarelo", size: 6 });
+      C("drawStroke", [[[ox + 10, oy + 22], [ox + 4, oy + 40]]], { color: "amarelo", size: 7 });
+      C("drawStroke", [[[ox + 55, oy + 20], [ox + 62, oy + 40]]], { color: "amarelo", size: 7 });
+    }
+    lion(60, 450);
+    lion(60, 535);
+
+    // Navio amarelo
+    C("drawShape", ["polygon", { points: [
+      [330, 400], [360, 450], [430, 470], [560, 472], [650, 450], [690, 400], [660, 385], [600, 392], [400, 392], [350, 380]
+    ], fill: true }, { color: "amarelo" }]);
+    C("drawShape", ["polygon", { points: [
+      [330, 400], [360, 450], [430, 470], [560, 472], [650, 450], [690, 400], [660, 385], [600, 392], [400, 392], [350, 380]
+    ], fill: false }, { color: "preto", size: 4 }]);
+    // casco inferior
+    C("drawStroke", [[[372, 440], [640, 438]]], { color: "preto", size: 3 });
+    // mastros
+    C("drawStroke", [[[430, 392], [445, 150]]], { color: "preto", size: 4 });
+    C("drawStroke", [[[530, 392], [540, 120]]], { color: "preto", size: 4 });
+    C("drawStroke", [[[625, 392], [630, 150]]], { color: "preto", size: 4 });
+    // velas
+    function sail(pts) {
+      C("drawShape", ["polygon", { points: pts, fill: true }, { color: "amarelo" }]);
+      C("drawShape", ["polygon", { points: pts, fill: false }, { color: "preto", size: 3 }]);
+    }
+    sail([[440, 175], [400, 360], [470, 372], [500, 300], [455, 190]]);
+    sail([[535, 145], [500, 370], [575, 372], [600, 280], [548, 160]]);
+    sail([[626, 175], [600, 360], [665, 350], [690, 270], [640, 190]]);
+    // bandeirolas
+    C("drawShape", ["polygon", { points: [[446, 150], [490, 140], [478, 158], [492, 170], [448, 172]], fill: true }, { color: "amarelo" }]);
+    C("drawShape", ["polygon", { points: [[541, 120], [590, 110], [576, 128], [592, 140], [543, 142]], fill: true }, { color: "amarelo" }]);
+    C("drawShape", ["polygon", { points: [[690, 300], [740, 292], [732, 330], [684, 336]], fill: true }, { color: "amarelo" }]);
+    // ondas
+    function wave(y, x0, x1) {
+      var pts = [];
+      for (var x = x0; x <= x1; x += 20) pts.push([x, y + Math.sin((x - x0) / 28) * 8]);
+      C("drawStroke", [pts], { color: "branco", size: 6 });
+    }
+    wave(490, 270, 790);
+    wave(530, 300, 760);
+    wave(565, 280, 780);
+
+    C("drawShape", ["text", { x: 300, y: 20, text: "Saint-Pierre e Miquelon", fontSize: 28 }, { color: "branco" }]);
+
+    var res = runCommands(cmds);
+    announce("Demonstração: bandeira de Saint-Pierre e Miquelon desenhada pela API");
+    return res;
+  }
+
+  var api = {
+    version: "1.0.0",
+    getCapabilities: getCapabilities,
+    getState: getState,
+    setTool: setTool,
+    setColor: setColor,
+    setSize: setSize,
+    drawStroke: drawStroke,
+    drawShape: drawShape,
+    floodFill: floodFill,
+    clear: clear,
+    undo: undo,
+    redo: redo,
+    toggleGrid: toggleGrid,
+    toggleHighContrast: toggleHighContrast,
+    runCommands: runCommands,
+    exportPNG: exportPNG,
+    runDemo: runDemo
+  };
+  window.DesenhoSPM = api;
+
+  /* ---------- DOM wiring ---------- */
+  document.querySelectorAll(".tool-btn").forEach(function (b) {
+    b.addEventListener("click", function () { setTool(b.getAttribute("data-ai-value")); });
+  });
+  document.querySelectorAll(".swatch-btn").forEach(function (b) {
+    b.addEventListener("click", function () { setColor(b.getAttribute("data-ai-value")); });
+  });
+  var sizeInput = $("input-size");
+  if (sizeInput) sizeInput.addEventListener("input", function () { setSize(sizeInput.value); });
+
+  $("btn-undo").addEventListener("click", undo);
+  $("btn-redo").addEventListener("click", redo);
+  $("btn-clear").addEventListener("click", function () { clear("#FFFFFF"); });
+  $("btn-export").addEventListener("click", function () {
+    var url = exportPNG();
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "desenho-spm.png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    announce("PNG exportado");
+  });
+  $("btn-toggle-grid").addEventListener("click", function () { toggleGrid(); });
+
+  function setPanel(open) {
+    var panel = $("ai-a11y-panel");
+    var btn = $("btn-ai-a11y");
+    panel.hidden = !open;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      updateStateJson();
+      var first = $("btn-toggle-contrast");
+      if (first) first.focus();
+      announce("Painel de acessibilidade para IA aberto");
+    } else {
+      btn.focus();
+      announce("Painel de acessibilidade para IA fechado");
+    }
+  }
+  $("btn-ai-a11y").addEventListener("click", function () {
+    setPanel($("ai-a11y-panel").hidden);
+  });
+  $("btn-ai-close").addEventListener("click", function () { setPanel(false); });
+  $("btn-toggle-contrast").addEventListener("click", function () { toggleHighContrast(); });
+  $("btn-ai-demo").addEventListener("click", function () {
+    var r = runDemo();
+    var out = $("ai-command-result");
+    if (out) out.textContent = r.ok ? "Demonstração concluída: " + r.executed + " comandos." : "Demonstração com erros.";
+  });
+  $("btn-ai-run").addEventListener("click", function () {
+    var txt = $("ai-command-input").value;
+    var r = runCommands(txt);
+    var out = $("ai-command-result");
+    if (out) out.textContent = r.ok ? "OK: " + r.executed + " comando(s) executado(s)." : "Erro: " + (r.error || (r.errors && r.errors.map(function (e) { return e.error; }).join("; ")) || "falha");
+    announce(out ? out.textContent : "Comandos executados");
+  });
+
+  function isTyping(el) {
+    if (!el) return false;
+    var tag = el.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+  }
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && !$("ai-a11y-panel").hidden) { setPanel(false); return; }
+    if (isTyping(ev.target)) return;
+    var k = ev.key;
+    if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+      var lk = k.toLowerCase();
+      if (lk === "z" && !ev.shiftKey) { ev.preventDefault(); undo(); return; }
+      if (lk === "y" || (lk === "z" && ev.shiftKey)) { ev.preventDefault(); redo(); return; }
+      return;
+    }
+    if (ev.altKey || ev.metaKey) return;
+    var color = PALETTE.filter(function (c) { return c.shortcut === k; })[0];
+    if (color) { setColor(color.id); return; }
+    var map = { b: "brush", e: "eraser", l: "line", r: "rect", c: "circle", g: "fill", t: "text" };
+    var tool = map[String(k).toLowerCase()];
+    if (tool) setTool(tool);
+  });
+
+  // fundo inicial branco
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, W, H);
+  drawGrid();
+  syncUI();
+  announce("Pronto");
+})();
+
+</script>
+</body>
+</html>
